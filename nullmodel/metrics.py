@@ -21,11 +21,23 @@ def _mase(y, p, insample=None, season=1):
     scale = np.mean(np.abs(np.diff(np.asarray(insample), n=season)))
     return float(np.mean(np.abs(np.asarray(y) - np.asarray(p))) / scale)
 
+def _mape(y, p):
+    y, p = np.asarray(y, float), np.asarray(p, float)
+    if np.any(y == 0):
+        raise ValueError("MAPE is undefined when a true value is zero; use smape, mae or mase")
+    return float(100 * np.mean(np.abs((y - p) / y)))
+
+def _smape(y, p):
+    y, p = np.asarray(y, float), np.asarray(p, float)
+    den = np.abs(y) + np.abs(p)
+    # true and predicted both zero is an exact hit, not 0/0
+    return float(100 * np.mean(np.divide(2 * np.abs(y - p), den, out=np.zeros_like(den), where=den != 0)))
+
 _ERROR = {
     "rmse": lambda y, p, **k: float(np.sqrt(m.mean_squared_error(y, p))),
     "mae": lambda y, p, **k: float(m.mean_absolute_error(y, p)),
-    "mape": lambda y, p, **k: float(100 * np.mean(np.abs((np.asarray(y) - p) / np.asarray(y)))),
-    "smape": lambda y, p, **k: float(100 * np.mean(2 * np.abs(np.asarray(y) - p) / (np.abs(y) + np.abs(p)))),
+    "mape": lambda y, p, **k: _mape(y, p),
+    "smape": lambda y, p, **k: _smape(y, p),
     "mase": lambda y, p, **k: _mase(y, p, **k),
 }
 
